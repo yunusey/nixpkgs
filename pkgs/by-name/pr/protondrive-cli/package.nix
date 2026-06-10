@@ -3,13 +3,32 @@
   stdenv,
   bun,
   fetchFromGitHub,
+  glib,
+  libffi,
+  libgcrypt,
+  libgpg-error,
+  libsecret,
+  libselinux,
   makeWrapper,
   nix-update-script,
+  pcre2,
+  util-linux,
   writableTmpDirAsHomeHook,
   xdg-utils,
 }: let
   pname = "proton-drive-cli";
-  version = "0.4.2";
+  version = "0.0.1";
+
+  secretsLibs = [
+    libsecret
+    glib
+    pcre2
+    libffi
+    libselinux
+    libgpg-error
+    util-linux.lib
+    libgcrypt.lib
+  ];
 
   src = fetchFromGitHub {
     owner = "ProtonDriveApps";
@@ -77,6 +96,7 @@ in
       makeWrapper
       writableTmpDirAsHomeHook
     ];
+    buildInputs = secretsLibs;
 
     env.CLI_VERSION = version;
     env.JS_VERSION = version;
@@ -105,8 +125,8 @@ in
 
       install -Dm755 release/proton-drive $out/bin/proton-drive
       wrapProgram $out/bin/proton-drive \
-        --set PROTON_DRIVE_UNSAFE_SECRETS yes \
-        --suffix PATH : ${lib.makeBinPath [xdg-utils]}
+        --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath secretsLibs}" \
+        --prefix PATH : ${lib.makeBinPath [xdg-utils]}
 
       runHook postInstall
     '';
